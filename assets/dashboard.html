@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>wb-usage · WorkBuddy 用量面板</title>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --panel2:#fafbfc; --line:#e3e7ed; --line2:#eef1f5;
+  --fg:#151b26; --fg2:#3b4453; --muted:#6c7484;
+  --accent:#2563eb; --accent-soft:#eaf0ff;
+  --ok:#0e9f6e; --ok-soft:#e8f8f1;
+  --warn:#c2760b; --warn-soft:#fdf4e5;
+  --bad:#dc2626; --bad-soft:#fdecec;
+  --tool:#f59e0b; --other:#c9d1dc; --cyan:#0891b2;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--fg);
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+header{
+  position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(12px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:10px 20px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14px;letter-spacing:.01em}
+.logo{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,#2563eb,#0891b2);
+  display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.brand small{color:var(--muted);font-weight:400;font-size:11px;margin-left:2px}
+.spacer{flex:1}
+.sess{display:flex;align-items:center;gap:8px;min-width:0}
+.sess select{
+  border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;
+  padding:5px 8px;font-size:12px;max-width:340px;
+}
+.live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.dot.idle{background:var(--muted);box-shadow:0 0 0 3px #eef1f5}
+.dot.busy{background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+main{max-width:1280px;margin:0 auto;padding:16px 20px 48px}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.kpi{padding:12px 14px}
+.kpi .k{font-size:11px;color:var(--muted);letter-spacing:.02em;display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-size:23px;font-weight:680;margin-top:6px;letter-spacing:-.02em;line-height:1.15}
+.kpi .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+.kpi .s{font-size:11px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:5px;border-radius:99px;background:#eef1f5;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .35s ease}
+.bar>i.ok{background:var(--ok)} .bar>i.warn{background:var(--warn)} .bar>i.bad{background:var(--bad)}
+
+section{margin-bottom:12px}
+.sec-head{display:flex;align-items:baseline;gap:9px;margin:16px 2px 8px}
+.sec-head h2{font-size:12.5px;font-weight:650;margin:0;letter-spacing:.02em}
+.sec-head .hint{font-size:11px;color:var(--muted)}
+
+.chartwrap{padding:12px 14px 6px}
+.chartwrap svg{display:block;width:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:2px 2px 6px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.panel-h{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 14px;border-bottom:1px solid var(--line2);font-size:12px;font-weight:620}
+.panel-h .hint{font-weight:400;font-size:11px;color:var(--muted)}
+.panel-b{padding:8px 14px 12px}
+.panel-b.flush{padding:0}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-weight:560;color:var(--muted);font-size:11px;text-align:left;padding:7px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--panel2)}
+.r{text-align:right}
+td.q{max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
+.tag{display:inline-block;padding:0 5px;border-radius:5px;background:#f1f3f7;color:var(--fg2);font-size:10.5px;margin-left:4px}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+
+.split{display:flex;height:6px;border-radius:99px;overflow:hidden;background:#eef1f5;margin-top:5px;min-width:90px}
+.split i{display:block;height:100%}
+.split i.llm{background:var(--accent)}
+.split i.tool{background:var(--tool)}
+.split i.other{background:var(--other)}
+.durcell{min-width:104px}
+
+.toolrow{display:grid;grid-template-columns:96px 1fr 46px 62px;gap:8px;align-items:center;padding:5px 0;font-size:11.5px}
+.toolrow .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fg2)}
+.toolrow .track{height:6px;background:#f1f3f7;border-radius:99px;overflow:hidden}
+.toolrow .track>i{display:block;height:100%;background:linear-gradient(90deg,#93c5fd,#2563eb);border-radius:99px}
+.toolrow .ct,.toolrow .tm{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.hbars{display:flex;align-items:flex-end;gap:6px;height:132px;padding:6px 2px 0}
+.hbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
+.hbar .stack{width:100%;max-width:34px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:4px 4px 0 0;overflow:hidden}
+.hbar .stack i{display:block;width:100%}
+.hbar .cap{font-size:9.5px;color:var(--muted);white-space:nowrap;transform:scale(.95)}
+.hbar .val{font-size:9.5px;color:var(--fg2);font-variant-numeric:tabular-nums;opacity:.8}
+
+.empty{padding:22px 14px;color:var(--muted);font-size:12px;text-align:center}
+.tabs{display:inline-flex;background:#f1f3f7;border-radius:8px;padding:2px;gap:2px}
+.tabs button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:3px 9px;border-radius:6px;cursor:pointer}
+.tabs button.on{background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:18px 0 0}
+a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">w</span>wb-usage<small>WorkBuddy 本地用量 · 上下文 · 耗时 · v1.3.0</small></div>
+  <div class="spacer"></div>
+  <div class="sess">
+    <select id="sessSel" title="切换会话"></select>
+  </div>
+  <div class="live"><span class="dot idle" id="liveDot"></span><span id="upd">连接中…</span></div>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <section class="panel">
+    <div class="panel-h">
+      <span>上下文增长</span>
+      <span class="hint" id="ctxHint">每一步请求携带的 prompt token（近似上下文体积）</span>
+    </div>
+    <div class="chartwrap">
+      <div class="legend">
+        <span><i style="background:#2563eb"></i>prompt token（上下文体积）</span>
+        <span><i style="background:#dc2626"></i>上下文压缩点</span>
+        <span style="margin-left:auto;opacity:.75">缓存命中率见上方 KPI 与轮次表</span>
+      </div>
+      <div id="ctxChart"></div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="panel-h">
+        <span>最近轮次</span>
+        <span class="hint">蓝=模型耗时 · 橙=工具耗时 · 灰=其他</span>
+      </div>
+      <div class="panel-b flush" id="turns"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><span>工具耗时</span><span class="hint" id="toolHint"></span></div>
+      <div class="panel-b" id="tools"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="panel-h">
+      <span>用量趋势</span>
+      <span style="display:flex;align-items:center;gap:10px">
+        <span class="hint">柱=token 合计（深色为输出）· 折线=credits</span>
+        <span class="tabs" id="dayTabs">
+          <button data-d="7" class="on">7 天</button>
+          <button data-d="30">30 天</button>
+        </span>
+      </span>
+    </div>
+    <div class="panel-b"><div id="hist"></div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="panel-h"><span>按模型</span><span class="hint">近 30 天</span></div>
+      <div class="panel-b flush" id="models"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-h"><span>近期会话</span><span class="hint">近 30 天</span></div>
+      <div class="panel-b flush" id="sessions"></div>
+    </section>
+  </div>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>/*SNAPSHOT_PLACEHOLDER*/</script>
+<script>
+const SNAPSHOT = window.__WB_SNAPSHOT_DATA__ || null;
+// 快照里内置了多个会话，切会话在本地完成；没有后端可请求
+const BUNDLE = (SNAPSHOT && SNAPSHOT.sessions) ? SNAPSHOT.sessions : null;
+let current = null;            // 当前会话 id
+let histDays = (location.hash === '#30') ? 30 : 7;
+let HIST = null;               // 30 天历史聚合（一次拉取，前端切片）
+let lastLive = 0;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function tk(n){
+  n = Number(n)||0;
+  if (n>=1e9) return (n/1e9).toFixed(2)+'B';
+  if (n>=1e6) return (n/1e6).toFixed(n>=1e7?1:2)+'M';
+  if (n>=1e3) return (n/1e3).toFixed(n>=1e4?0:1)+'k';
+  return String(Math.round(n));
+}
+function dur(ms){
+  ms = Number(ms)||0;
+  if (ms<=0) return '—';
+  if (ms<1000) return Math.round(ms)+'ms';
+  if (ms<60000) return (ms/1000).toFixed(ms<10000?1:0)+'s';
+  const m=Math.floor(ms/60000), s=Math.round((ms%60000)/1000);
+  if (m<60) return m+'m'+String(s).padStart(2,'0')+'s';
+  const h=Math.floor(m/60); return h+'h'+String(m%60).padStart(2,'0')+'m';
+}
+function hhmm(ts){
+  if(!ts) return '—';
+  const d=new Date(ts);
+  return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function dayLabel(d){ return d.slice(5).replace('-','/'); }
+function flash(msg){
+  const el=$('#upd');
+  if(!el.dataset.base) el.dataset.base = el.textContent;
+  el.textContent=msg;
+  clearTimeout(flash._t);
+  flash._t=setTimeout(()=>{ el.textContent = el.dataset.base; }, 2200);
+}
+function snapNote(p){
+  const ts = p.session.updated_at || p.session.last_ts;
+  return '静态快照' + (ts? ' · 数据截至 '+hhmm(ts) : '');
+}
+function switchTo(id){
+  current = id;
+  const sel = $('#sessSel');
+  if(sel && sel.value!==id) sel.value=id;
+  if(BUNDLE){
+    const p = BUNDLE[id];
+    if(p){ renderLive(p); flash(snapNote(p)); }
+    else { flash('该会话未包含在快照中'); }
+    return;
+  }
+  sel.dataset.filled='';
+  refreshLive();
+}
+
+/* ---------------- KPI ---------------- */
+function spanNote(t){
+  const span = t.span_ms || t.wall_ms || 0;
+  if(span < 864e5) return '当日';
+  const d = Math.round(span/864e5);
+  return `跨 ${d} 天`;
+}
+function renderKpis(p){
+  const s=p.session, t=p.totals;
+  const ctxPct = s.ctx_size ? s.ctx_used/s.ctx_size : 0;
+  const ctxCls = ctxPct>0.85?'bad':ctxPct>0.65?'warn':'';
+  const total = t.prompt+t.completion;
+  const cacheRate = t.prompt? t.cached/t.prompt : 0;
+  const perTurn = t.turns? t.credit/t.turns : 0;
+  $('#kpis').innerHTML = `
+  <div class="card kpi">
+    <div class="k"><span>上下文占用</span><span class="mono">${s.ctx_source==='db'?'实时':'最近一步'}</span></div>
+    <div class="v">${s.ctx_size? (ctxPct*100).toFixed(1):'—'}<small>%</small></div>
+    <div class="bar"><i class="${ctxCls}" style="width:${Math.min(100,ctxPct*100).toFixed(1)}%"></i></div>
+    <div class="s mono">${tk(s.ctx_used)} / ${s.ctx_size?tk(s.ctx_size):'未知'}</div>
+  </div>
+  <div class="card kpi">
+    <div class="k"><span>累计 Token</span><span class="mono">计费口径</span></div>
+    <div class="v">${tk(total)}</div>
+    <div class="s">输入 ${tk(t.prompt)} · 输出 ${tk(t.completion)}</div>
+    <div class="s">缓存命中 ${(cacheRate*100).toFixed(0)}% (${tk(t.cached)})</div>
+  </div>
+  <div class="card kpi">
+    <div class="k"><span>Credit</span><span class="mono">本会话</span></div>
+    <div class="v">${(t.credit||0).toFixed(2)}</div>
+    <div class="s">平均每轮 ${perTurn.toFixed(2)} · ${t.steps} 步</div>
+  </div>
+  <div class="card kpi">
+    <div class="k"><span>轮次</span><span class="mono">工具调用</span></div>
+    <div class="v">${t.turns}<small>轮</small></div>
+    <div class="s">${t.tools} 次工具 · 累计 ${dur(t.tool_ms)}</div>
+  </div>
+  <div class="card kpi">
+    <div class="k"><span>耗时</span><span class="mono">各轮合计</span></div>
+    <div class="v">${dur(t.active_ms!=null?t.active_ms:(t.wall_ms||0))}</div>
+    <div class="s">${spanNote(t)} · 平均轮次 ${dur(t.avg_turn_ms)} · P95 ${dur(t.p95_turn_ms)}</div>
+  </div>`;
+}
+
+/* ---------------- 上下文曲线 ---------------- */
+function renderCtx(p){
+  const host = $('#ctxChart');
+  const data = p.ctx_series||[];
+  if(!data.length){ host.innerHTML='<div class="empty">本会话还没有模型调用记录</div>'; return; }
+  const w = Math.max(420, host.clientWidth||900), h = 190;
+  const padL=46, padR=12, padT=12, padB=22;
+  const iw = w-padL-padR, ih = h-padT-padB;
+  const dataMax = Math.max(...data.map(d=>d.p), 1);
+  const maxP = dataMax * 1.15;
+  const n = data.length;
+  const X = i => padL + (n===1? iw/2 : iw*i/(n-1));
+  const Y = v => padT + ih*(1 - Math.min(1, v/maxP));
+
+  let grid='';
+  for(let g=0; g<=4; g++){
+    const v = maxP*g/4, y = Y(v);
+    grid += `<line x1="${padL}" x2="${w-padR}" y1="${y}" y2="${y}" stroke="#eef1f5" stroke-width="1"/>`;
+    grid += `<text x="${padL-7}" y="${y+3.5}" text-anchor="end" font-size="10" fill="#8a92a1" font-family="ui-monospace,Menlo,monospace">${tk(v)}</text>`;
+  }
+  const line = data.map((d,i)=>`${i?'L':'M'}${X(i).toFixed(1)},${Y(d.p).toFixed(1)}`).join('');
+  const area = `${line}L${X(n-1).toFixed(1)},${(padT+ih).toFixed(1)}L${X(0).toFixed(1)},${(padT+ih).toFixed(1)}Z`;
+
+  // 压缩标记
+  let drops='';
+  (p.drops||[]).forEach(ts=>{
+    const i = data.findIndex(d=>d.ts===ts);
+    if(i<0) return;
+    const x = X(i);
+    drops += `<line x1="${x}" x2="${x}" y1="${padT}" y2="${padT+ih}" stroke="#dc2626" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
+    drops += `<text x="${x+4}" y="${padT+11}" font-size="9.5" fill="#dc2626">压缩</text>`;
+  });
+
+  // x 轴时间标签（首尾 + 中间）
+  const xlab = [0, Math.floor(n/2), n-1].map(i=>{
+    if(!data[i]) return '';
+    return `<text x="${X(i)}" y="${h-6}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}" font-size="10" fill="#8a92a1">${hhmm(data[i].ts)}</text>`;
+  }).join('');
+
+  // 最后一个点高亮
+  const li=n-1;
+  const dot = `<circle cx="${X(li)}" cy="${Y(data[li].p)}" r="3" fill="#2563eb"/>
+               <circle cx="${X(li)}" cy="${Y(data[li].p)}" r="6" fill="#2563eb" opacity=".12"/>`;
+
+  host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" preserveAspectRatio="none">
+    <defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity=".16"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${grid}
+    <path d="${area}" fill="url(#g1)"/>
+    <path d="${line}" fill="none" stroke="#2563eb" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    ${drops}${dot}${xlab}
+  </svg>`;
+  if(p.session.ctx_size){
+    $('#ctxHint').textContent = `当前 ${tk(p.session.ctx_used)} / ${tk(p.session.ctx_size)} · ${(p.session.ctx_pct*100).toFixed(1)}% · 共 ${n} 次模型调用`;
+  }
+}
+
+/* ---------------- 轮次表 ---------------- */
+function renderTurns(p){
+  const rows = (p.turns||[]).slice().reverse();
+  if(!rows.length){ $('#turns').innerHTML='<div class="empty">暂无轮次</div>'; return; }
+  const maxDur = Math.max(...rows.map(r=>r.dur||0), 1);
+  const body = rows.map(r=>{
+    const d=r.dur||0, llm=r.llm_ms||0, tool=r.tool_ms||0, oth=Math.max(0,d-llm-tool);
+    const w=v=>d? (v/d*100).toFixed(1):0;
+    const cacheRate = r.prompt_sum? r.cached/r.prompt_sum : 0;
+    return `<tr>
+      <td class="mono" style="color:var(--muted);white-space:nowrap">${hhmm(r.start)}</td>
+      <td class="q" title="${esc(r.q)}">${esc(r.q)||'<span style="color:#aab1bd">（续跑/系统）</span>'}</td>
+      <td class="durcell">
+        <span class="mono">${dur(d)}</span>${r.running?'<span class="tag ok">进行中</span>':''}
+        <div class="split" title="模型 ${dur(llm)} · 工具 ${dur(tool)} · 其他 ${dur(oth)}">
+          <i class="llm" style="width:${w(llm)}%"></i><i class="tool" style="width:${w(tool)}%"></i><i class="other" style="width:${w(oth)}%"></i>
+        </div>
+      </td>
+      <td class="r mono">${r.steps}</td>
+      <td class="r mono">${tk(r.prompt_max)}</td>
+      <td class="r mono">${tk(r.completion)}</td>
+      <td class="r mono">${(cacheRate*100).toFixed(0)}%</td>
+      <td class="r mono">${(r.credit||0).toFixed(2)}</td>
+      <td class="r mono" style="color:var(--muted)">${r.tools||''}</td>
+    </tr>`;
+  }).join('');
+  $('#turns').innerHTML = `<table>
+    <thead><tr>
+      <th>时间</th><th>提问</th><th>耗时</th><th class="r">步</th>
+      <th class="r">输入峰值</th><th class="r">输出</th><th class="r">缓存</th><th class="r">credit</th><th class="r">工具</th>
+    </tr></thead><tbody>${body}</tbody></table>`;
+}
+
+/* ---------------- 工具 ---------------- */
+function renderTools(p){
+  const rows = p.tools_rank||[];
+  if(!rows.length){ $('#tools').innerHTML='<div class="empty">暂无工具调用</div>'; return; }
+  const max = Math.max(...rows.map(r=>r.ms), 1);
+  $('#tools').innerHTML = rows.map(r=>`
+    <div class="toolrow">
+      <span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>
+      <span class="track"><i style="width:${Math.max(2, r.ms/max*100).toFixed(1)}%"></i></span>
+      <span class="ct">${r.count}×</span>
+      <span class="tm">${dur(r.ms)}</span>
+    </div>`).join('');
+  const total = rows.reduce((a,b)=>a+b.ms,0);
+  $('#toolHint').textContent = `合计 ${dur(total)}`;
+}
+
+/* ---------------- 历史 ---------------- */
+function renderHist(){
+  const a = HIST; const host=$('#hist');
+  if(!a || !(a.by_day||[]).length){ host.innerHTML='<div class="empty">暂无历史数据</div>'; return; }
+  const days=(a.by_day||[]).slice(-histDays);
+  const maxTok = Math.max(...days.map(d=>d.prompt+d.completion),1);
+  const step = days.length > 14 ? Math.ceil(days.length/14) : 1;
+  const bars = days.map((d,idx)=>{
+    const tot=d.prompt+d.completion;
+    const hPx = Math.max(2, (tot/maxTok)*96);
+    const outH = tot? Math.max(3,(d.completion/tot)*hPx):0;
+    const inH = Math.max(0,hPx-outH);
+    return `<div class="hbar" title="${d.date}｜输入 ${tk(d.prompt)} · 输出 ${tk(d.completion)} · credit ${d.credit.toFixed(2)} · ${d.turns} 轮">
+      <span class="val">${d.credit? d.credit.toFixed(0):''}</span>
+      <span class="stack" style="height:${hPx.toFixed(1)}px">
+        <i style="height:${outH.toFixed(1)}px;background:#1d4ed8"></i>
+        <i style="height:${inH.toFixed(1)}px;background:#bfdbfe"></i>
+      </span>
+      <span class="cap">${(idx % step === 0 || idx === days.length-1) ? dayLabel(d.date) : ''}</span>
+    </div>`;
+  }).join('');
+  const t = days.reduce((acc,d)=>({
+    prompt:acc.prompt+(d.prompt||0), completion:acc.completion+(d.completion||0),
+    credit:acc.credit+(d.credit||0), turns:acc.turns+(d.turns||0),
+    steps:acc.steps+(d.steps||0), tools:acc.tools+(d.tools||0),
+  }), {prompt:0,completion:0,credit:0,turns:0,steps:0,tools:0});
+  host.innerHTML = `<div class="hbars">${bars}</div>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--muted)">
+      <span>近 ${histDays} 天合计 <b class="mono" style="color:var(--fg)">${tk(t.prompt+t.completion)}</b> token</span>
+      <span>信用点 <b class="mono" style="color:var(--fg)">${t.credit.toFixed(2)}</b></span>
+      <span>${t.turns} 轮 · ${t.steps} 步 · ${t.tools} 次工具</span>
+    </div>`;
+  renderModels(a); renderSessions(a);
+}
+
+function renderModels(a){
+  const rows=(a.by_model||[]).slice(0,6);
+  if(!rows.length){ $('#models').innerHTML='<div class="empty">暂无数据</div>'; return; }
+  const max=Math.max(...rows.map(r=>r.prompt+r.completion),1);
+  $('#models').innerHTML = `<table style="table-layout:fixed;width:100%"><colgroup><col style="width:46%"><col style="width:22%"><col style="width:14%"><col style="width:18%"></colgroup><thead><tr><th>模型</th><th class="r">token</th><th class="r">步</th><th class="r">credit</th></tr></thead><tbody>${
+    rows.map(r=>`<tr>
+      <td>${esc(r.name||r.model)}<div class="bar" style="margin-top:5px"><i style="width:${((r.prompt+r.completion)/max*100).toFixed(1)}%"></i></div></td>
+      <td class="r mono">${tk(r.prompt+r.completion)}</td>
+      <td class="r mono" style="color:var(--muted)">${r.steps}</td>
+      <td class="r mono">${(r.credit||0).toFixed(1)}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderSessions(a){
+  const rows=(a.sessions||[]).slice(0,8);
+  if(!rows.length){ $('#sessions').innerHTML='<div class="empty">暂无数据</div>'; return; }
+  $('#sessions').innerHTML = `<table style="table-layout:fixed;width:100%"><colgroup><col style="width:64%"><col style="width:20%"><col style="width:16%"></colgroup><tbody>${
+    rows.map(r=>`<tr style="cursor:pointer" onclick="switchTo('${r.session_id}')">
+      <td>
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.title||r.session_id.slice(0,8))}</div>
+        <div style="font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc((r.cwd||'').replace(/^\/Users\/[^/]+/,'~'))}</div>
+      </td>
+      <td class="r mono" style="white-space:nowrap">${tk(r.prompt+r.completion)}</td>
+      <td class="r mono" style="color:var(--muted);white-space:nowrap">${(r.credit||0).toFixed(1)}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------------- 数据流 ---------------- */
+async function fetchJSON(url){
+  const r = await fetch(url, {cache:'no-store'});
+  if(!r.ok) throw new Error(r.status);
+  return r.json();
+}
+function fillSelect(p){
+  const sel=$('#sessSel');
+  let items;
+  if(BUNDLE){
+    items = Object.values(BUNDLE).map(x=>({id:x.session.id, title:x.session.title, ts:x.session.updated_at||0}))
+      .sort((a,b)=>b.ts-a.ts);
+  }else if(p.recent && p.recent.length){
+    items = p.recent.slice();
+  }else{
+    items = [{id:p.session.id, title:p.session.title}];
+  }
+  if(!items.some(x=>x.id===p.session.id))
+    items.unshift({id:p.session.id, title:p.session.title});
+  sel.innerHTML = items.map(r=>`<option value="${esc(r.id)}">${esc((r.title||r.id.slice(0,8)).slice(0,46))}</option>`).join('');
+  sel.onchange = ()=> switchTo(sel.value);
+  sel.dataset.filled='1';
+}
+function renderLive(p){
+  window.__lastPayload = p;
+  current = p.session.id;
+  const sel=$('#sessSel');
+  if(!sel.dataset.filled) fillSelect(p);
+  if(sel.value!==current) sel.value=current;
+  const s=p.session;
+  const busy = Date.now()-(s.updated_at||0) < 30000;
+  $('#liveDot').className='dot '+(BUNDLE?'idle':(busy?'busy':'idle'));
+  if(!BUNDLE)
+    $('#upd').textContent = (busy?'活跃 · ':'空闲 · ')+dur(Date.now()-(s.updated_at||s.last_ts||Date.now()))+'前更新';
+  renderKpis(p); renderCtx(p); renderTurns(p); renderTools(p);
+  lastLive = Date.now();
+}
+
+async function refreshLive(){
+  try{
+    const q = current? `?session=${encodeURIComponent(current)}`:'';
+    const p = await fetchJSON('/api/live'+q);
+    if(p.error) throw new Error(p.error);
+    renderLive(p);
+  }catch(e){
+    $('#liveDot').className='dot idle';
+    $('#upd').textContent='未连接（静态快照）';
+  }
+}
+async function refreshHist(){
+  try{
+    HIST = await fetchJSON('/api/history?days=30');
+    if(histDays>HIST.by_day.length) histDays = HIST.by_day.length;
+    syncTabs(); renderHist();
+  }catch(e){}
+}
+
+function syncTabs(){
+  $('#dayTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on', Number(x.dataset.d)===histDays));
+}
+$('#dayTabs').addEventListener('click', ev=>{
+  const b=ev.target.closest('button'); if(!b) return;
+  $('#dayTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on', Number(x.dataset.d)===Number(b.dataset.d)));
+  histDays=Number(b.dataset.d);
+  if(HIST) renderHist();
+});
+window.addEventListener('resize', ()=>{ if(window.__lastPayload) renderCtx(window.__lastPayload); });
+
+/* 静态快照模式 */
+if(SNAPSHOT){
+  renderLive(SNAPSHOT.snapshot);
+  if(SNAPSHOT.history){
+    HIST = SNAPSHOT.history;
+    syncTabs(); renderHist();
+  }
+  const note = snapNote(SNAPSHOT.snapshot);
+  $('#upd').dataset.base = note;
+  $('#upd').textContent = note;
+}else{
+  refreshLive(); refreshHist();
+  setInterval(refreshLive, 2000);
+  setInterval(refreshHist, 30000);
+}
+</script>
+</body>
+</html>
