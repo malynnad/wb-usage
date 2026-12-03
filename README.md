@@ -26,9 +26,11 @@
 作为 WorkBuddy Skill 安装（推荐，装完在对话里说「看下用量统计」即可触发）：
 
 ```bash
-git clone https://github.com/<your-name>/wb-usage.git
+git clone https://github.com/malynnad/wb-usage.git
 cd wb-usage && bash install.sh
 ```
+
+国内网络可换镜像：`git clone https://gitee.com/dannylam/wb-usage.git`（或 `https://gitcode.com/DannyLam/wb-usage`）。三端代码同步。
 
 `install.sh` 会把技能拷到 `~/.workbuddy/skills/wb-usage/` 并做一次自检。也可以手动把仓库内容放到该目录，重启 WorkBuddy。
 

@@ -26,9 +26,11 @@ Reads the session files WorkBuddy writes to disk and works out what you actually
 As a WorkBuddy skill (recommended — then just ask "how much have I used?" in chat):
 
 ```bash
-git clone https://github.com/<your-name>/wb-usage.git
+git clone https://github.com/malynnad/wb-usage.git
 cd wb-usage && bash install.sh
 ```
+
+Mainland China mirrors: `https://gitee.com/dannylam/wb-usage` or `https://gitcode.com/DannyLam/wb-usage`. All three stay in sync.
 
 `install.sh` copies the skill to `~/.workbuddy/skills/wb-usage/` and runs a self-check. You can also copy the repo there manually and restart WorkBuddy.
 
