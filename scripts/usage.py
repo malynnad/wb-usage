@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-wb-usage v1.3.0 —— WorkBuddy 本地会话用量统计引擎（只读）
+wb-usage v1.4.0 —— WorkBuddy 本地会话用量统计引擎（只读）
 
 作者：DannyLam· 与小窝（WorkBuddy AI 搭档）协作完成
 
@@ -32,7 +32,7 @@ DB_PATH = os.path.join(WB_HOME, "workbuddy.db")
 CACHE_DIR = os.path.expanduser("~/.cache/wb-usage")
 CACHE_FILE = os.path.join(CACHE_DIR, "sessions-cache.json")
 CACHE_VERSION = 7
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 AUTHOR = "DannyLam"
 
 ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets")

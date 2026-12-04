@@ -3,7 +3,7 @@ name: wb-usage
 description: 查看本机 WorkBuddy 会话的 token 用量、上下文占用、耗时分解与 credit 花费（非官方，对标 dsh-context 的本地用量统计）。当用户问「用了多少 token」「上下文还剩多少/会不会压缩」「这轮为什么这么慢」「花了我多少 credit」「看下用量统计/做个用量面板」时使用。
 description_zh: "WorkBuddy 本地用量统计：token、上下文占用、耗时分解、credit"
 description_en: "Local WorkBuddy usage analytics: tokens, context usage, latency breakdown, credits (unofficial)"
-version: 1.3.0
+version: 1.4.0
 display_name: "用量统计"
 display_name_en: "Usage Analytics"
 author: "DannyLam"
@@ -11,7 +11,7 @@ allowed-tools: Bash,Read
 visibility: "public"
 ---
 
-# 用量统计（wb-usage） v1.3.0
+# 用量统计（wb-usage） v1.4.0
 
 读取本机 WorkBuddy 的会话落盘数据，产出 token / 上下文 / 耗时 / credit 统计。**只读、不联网、不修改任何会话数据。**
 

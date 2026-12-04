@@ -6,6 +6,8 @@
 
 读取本机 WorkBuddy 落盘的会话数据，算出你真的花了多少 —— 不联网、不上传、不修改任何会话文件。
 
+三种形态：命令行报告、单文件 HTML 快照、WorkBuddy 左侧栏常驻面板（见[侧边栏面板](#侧边栏面板可选)）。
+
 > **非官方工具。** 它解析的是 WorkBuddy 应用内部的文件格式（`projects/*/*.jsonl` 与 `workbuddy.db`），这些格式没有公开文档，应用改版后字段可能失效。不是腾讯官方出品，请勿据此判断官方定价。
 
 ![面板预览](docs/preview.png)
@@ -41,6 +43,26 @@ python3 scripts/usage.py summary --days 7
 ```
 
 要求：python3（macOS / 主流 Linux 自带），无第三方依赖，没有 `pip install`。
+
+### 侧边栏面板（可选）
+
+装成 WorkBuddy 左侧栏的一个常驻入口，不占浏览器标签，也不用起 `serve`：
+
+```bash
+bash extension/install.sh                            # 装进 /Applications/WorkBuddy.app
+bash extension/install.sh /path/to/WorkBuddy.app 8   # 指定 app 路径与内置会话数（默认 8）
+```
+
+它把 `extension/` 拷到应用的 `resources/extensions/wb-usage/`，以 `bundled` 来源注册（`distribution.json` 里 `kind: "builtin"`），这条路**不校验签名**。面板本身是一个静态 iframe 页面，打开零进程、零端口。
+
+几个需要注意的取舍：
+
+- **面板是快照，不是实时。** 数据停留在 `export` 那一刻。要更新就重跑 `export` 覆盖 `extension/ui/index.html`，再执行一次 `install.sh`。实时数据仍走 `serve`。
+- **应用更新会覆盖 `resources/extensions/`**，扩展随之消失，重跑 `install.sh` 即可。
+- 往 app 包里写文件会让它的签名 seal 失效（`codesign --verify` 报 `a sealed resource is missing or invalid`）。已安装的 app 一般照常启动，但这不是零风险，介意就别装。
+- 卸载：`rm -rf "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/extensions/wb-usage"`
+
+`extension/ui/index.html` 是导出产物，含本机会话标题与提问原文，已被 `.gitignore` 排除；`install.sh` 发现它不存在时会用本机数据现场生成，不会把别人的会话数据带进仓库。
 
 ## 用法
 
@@ -106,12 +128,17 @@ python3 $S export -o demo.html --redact
 
 - 只统计本机现存文件，会话被删除后统计随之消失
 - 子代理（subagent）的 token 计入所属主会话，不单列
-- 这一版 WorkBuddy 没有 Claude Code 那样的 `statusLine` 配置项，所以没有常驻状态栏；替代方案是 `serve` 和 `watch`
+- 侧边栏面板提供常驻入口，但那是**静态快照**，不自动刷新；需要实时数值用 `serve` 或 `watch`
 - 「按模型」「近期会话」固定按近 30 天聚合，「用量趋势」可切 7/30 天
-- 快照默认只内置近期 10 个会话，更早的点开会提示「未包含在快照中」
+- 快照默认只内置近期 10 个会话（扩展安装时默认 8 个），更早的点开会提示「未包含在快照中」
 - **仅在 macOS 14 + WorkBuddy 2.176.0 实测**；Linux 理论上一致（纯标准库 + stdlib sqlite3），未实机验证；Windows 未测
 
 ## 更新记录
+
+**1.4.0**
+- 新增侧边栏面板：装成 WorkBuddy 左侧栏的常驻「用量」入口，静态 iframe 加载导出的快照
+- 面板的会话切换改为文档流内常驻 chips，不再依赖顶部下拉 —— 扩展 iframe 的 header 区域被宿主窗口拖拽区覆盖，浮层与原生 `<select>` 的点击都会失效
+- `extension/install.sh` 支持指定 app 路径与内置会话数，缺快照时自动用本机数据生成
 
 **1.3.0**
 - 项目更名为 `wb-usage`（原名 `workbuddy-usage`），缓存目录同步为 `~/.cache/wb-usage/`

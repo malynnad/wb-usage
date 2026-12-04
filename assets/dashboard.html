@@ -35,11 +35,17 @@ header{
   display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
 .brand small{color:var(--muted);font-weight:400;font-size:11px;margin-left:2px}
 .spacer{flex:1}
-.sess{display:flex;align-items:center;gap:8px;min-width:0}
-.sess select{
-  border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;
-  padding:5px 8px;font-size:12px;max-width:340px;
+/* 文档流内的会话条：不经浮层、不经 header，iframe 里最稳的切换入口 */
+.sessbar{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px;padding:7px 10px}
+.sessbar-label{flex:none;font-size:11px;color:var(--muted);letter-spacing:.04em;padding-top:4px}
+.sessbar-list{display:flex;flex-wrap:wrap;gap:6px;min-width:0;max-height:76px;overflow:auto}
+.chip{
+  border:1px solid var(--line);background:var(--panel2);color:var(--fg2);border-radius:999px;
+  font:inherit;font-size:11.5px;line-height:1.5;padding:2px 9px;cursor:pointer;
+  max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.chip:hover{border-color:#c9d2e0;color:var(--fg)}
+.chip.on{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600;cursor:default}
 .live{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
 .dot.idle{background:var(--muted);box-shadow:0 0 0 3px #eef1f5}
@@ -120,15 +126,18 @@ a{color:var(--accent);text-decoration:none}
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">w</span>wb-usage<small>WorkBuddy 本地用量 · 上下文 · 耗时 · v1.3.0</small></div>
+  <div class="brand"><span class="logo">w</span>wb-usage<small>WorkBuddy 本地用量 · 上下文 · 耗时 · v1.4.0</small></div>
   <div class="spacer"></div>
-  <div class="sess">
-    <select id="sessSel" title="切换会话"></select>
-  </div>
   <div class="live"><span class="dot idle" id="liveDot"></span><span id="upd">连接中…</span></div>
 </header>
 
 <main>
+  <div class="sessbar card" id="sessBar">
+    <span class="sessbar-label">会话</span>
+    <div class="sessbar-list" id="sessList"></div>
+    <select id="sessSel" hidden></select>
+  </div>
+
   <div class="kpis" id="kpis"></div>
 
   <section class="panel">
@@ -239,10 +248,12 @@ function switchTo(id){
   current = id;
   const sel = $('#sessSel');
   if(sel && sel.value!==id) sel.value=id;
+  syncSessUI();
   if(BUNDLE){
     const p = BUNDLE[id];
-    if(p){ renderLive(p); flash(snapNote(p)); }
-    else { flash('该会话未包含在快照中'); }
+    if(!p){ flash('该会话未包含在快照中'); return; }
+    try{ renderLive(p); flash(snapNote(p)); }
+    catch(e){ flash('渲染失败：'+e.message); console.error(e); }
     return;
   }
   sel.dataset.filled='';
@@ -469,6 +480,26 @@ async function fetchJSON(url){
   if(!r.ok) throw new Error(r.status);
   return r.json();
 }
+/* 自定义会话下拉：宿主 iframe 里原生 select 的弹层会被裁掉 */
+/* 会话切换：只用文档流内的 chips，不依赖浮层，也不放在 header（宿主顶部拖拽区会吞点击） */
+function syncSessUI(){
+  const sel=$('#sessSel'), list=$('#sessList');
+  if(!sel) return;
+  const opts=[...sel.options];
+  const cur=sel.selectedOptions[0];
+  if(list) list.innerHTML = opts.map(o=>
+    `<button type="button" class="chip${o.selected?' on':''}" data-id="${esc(o.value)}" title="${esc(o.textContent)}">${esc(o.textContent)}</button>`
+  ).join('');
+  const bar=$('#sessBar');
+  if(bar && cur) bar.title = `当前：${cur.textContent}`;
+}
+const sessListEl=$('#sessList');
+if(sessListEl) sessListEl.onclick = ev=>{
+  const b=ev.target.closest('button[data-id]');
+  if(!b || b.classList.contains('on')) return;
+  switchTo(b.dataset.id);
+};
+
 function fillSelect(p){
   const sel=$('#sessSel');
   let items;
@@ -485,6 +516,7 @@ function fillSelect(p){
   sel.innerHTML = items.map(r=>`<option value="${esc(r.id)}">${esc((r.title||r.id.slice(0,8)).slice(0,46))}</option>`).join('');
   sel.onchange = ()=> switchTo(sel.value);
   sel.dataset.filled='1';
+  syncSessUI();
 }
 function renderLive(p){
   window.__lastPayload = p;
@@ -492,6 +524,7 @@ function renderLive(p){
   const sel=$('#sessSel');
   if(!sel.dataset.filled) fillSelect(p);
   if(sel.value!==current) sel.value=current;
+  syncSessUI();
   const s=p.session;
   const busy = Date.now()-(s.updated_at||0) < 30000;
   $('#liveDot').className='dot '+(BUNDLE?'idle':(busy?'busy':'idle'));

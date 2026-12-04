@@ -1,0 +1,15 @@
+{
+  "id": "wb-usage",
+  "name": "用量",
+  "version": "1.4.0",
+  "description": "WorkBuddy 本地用量、上下文占用与耗时面板（wb-usage 侧边栏版）",
+  "ui": {
+    "entry": {
+      "title": "用量",
+      "icon": "./assets/icon.svg",
+      "url": "./ui/index.html?v=1.4.0",
+      "placement": "sidebar",
+      "keepAlive": true
+    }
+  }
+}

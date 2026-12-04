@@ -6,6 +6,8 @@
 
 Reads the session files WorkBuddy writes to disk and works out what you actually spent. No network calls, no uploads, no modification of any session data.
 
+Three forms: a CLI report, a self-contained HTML snapshot, and a persistent panel in WorkBuddy's left sidebar (see [Sidebar panel](#sidebar-panel-optional)).
+
 > **Unofficial.** This tool parses WorkBuddy's internal file formats (`projects/*/*.jsonl` and `workbuddy.db`). Those formats are undocumented and may change between app releases. Not affiliated with Tencent; don't use it as a source of official pricing.
 
 ![Dashboard preview](docs/preview.png)
@@ -41,6 +43,26 @@ python3 scripts/usage.py summary --days 7
 ```
 
 Requirements: python3 (ships with macOS and most Linux distros). No third-party dependencies, no `pip install`.
+
+### Sidebar panel (optional)
+
+Installs a persistent entry in WorkBuddy's left sidebar — no browser tab, no `serve` process:
+
+```bash
+bash extension/install.sh                            # installs into /Applications/WorkBuddy.app
+bash extension/install.sh /path/to/WorkBuddy.app 8   # custom app path and bundled session count (default 8)
+```
+
+It copies `extension/` into the app's `resources/extensions/wb-usage/` and registers it with a `bundled` source (`kind: "builtin"` in `distribution.json`), which **skips signature verification**. The panel itself is a static iframe page: zero processes, zero ports.
+
+Trade-offs worth knowing:
+
+- **The panel is a snapshot, not live data.** Numbers are frozen at the moment of `export`. Re-run `export` to overwrite `extension/ui/index.html`, then run `install.sh` again. For live numbers, use `serve`.
+- **App updates overwrite `resources/extensions/`**, so the extension disappears; re-run `install.sh`.
+- Writing into the app bundle breaks its code-signing seal (`codesign --verify` reports `a sealed resource is missing or invalid`). Installed apps normally keep launching, but this is not risk-free — skip it if that bothers you.
+- Uninstall: `rm -rf "/Applications/WorkBuddy.app/Contents/Resources/app.asar.unpacked/resources/extensions/wb-usage"`
+
+`extension/ui/index.html` is a generated artifact containing real session titles and prompts, so `.gitignore` excludes it; when missing, `install.sh` generates it from local data instead of shipping someone else's sessions.
 
 ## Usage
 
@@ -106,12 +128,17 @@ Both of these are scars, not hypotheticals.
 
 - Only files still on disk are counted; deleted sessions disappear from the totals
 - Subagent tokens are folded into the parent session, not listed separately
-- This version of WorkBuddy has no `statusLine` hook like Claude Code, so there is no persistent status bar; use `serve` or `watch` instead
+- The sidebar panel gives you a persistent entry point, but it is a **static snapshot** and does not refresh itself; use `serve` or `watch` for live numbers
 - "By model" and "Recent sessions" are fixed to a 30-day window; only the trend chart toggles 7/30
-- Snapshots embed the 10 most recent sessions by default; older ones show "not included in this snapshot"
+- Snapshots embed the 10 most recent sessions by default (8 when installed via the extension); older ones show "not included in this snapshot"
 - **Verified only on macOS 14 + WorkBuddy 2.176.0.** Linux should behave identically (pure stdlib + stdlib sqlite3) but is untested on real hardware. Windows untested.
 
 ## Changelog
+
+**1.4.0**
+- Added the sidebar panel: a persistent "Usage" entry in WorkBuddy's left sidebar, loading an exported snapshot in a static iframe
+- Session switching in the panel moved to always-visible chips in the document flow; the old header dropdown is gone because the host window's drag region covers the top of an extension iframe and swallows clicks on popovers and native `<select>` alike
+- `extension/install.sh` accepts an app path and session count, and generates the snapshot from local data when it is missing
 
 **1.3.0**
 - Renamed from `workbuddy-usage` to `wb-usage`; cache directory is now `~/.cache/wb-usage/`
